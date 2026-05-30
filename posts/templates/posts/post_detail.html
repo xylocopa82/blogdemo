@@ -1,0 +1,39 @@
+{% extends "posts/base.html" %}
+{% block content %}
+    <article class="post-card">
+        <div class="post-header">
+            <img class="author-img" src="{{ object.author.profile.image.url }}">
+            <div>
+                <span class="post-author">{{ object.author }}</span>
+                <div class="post-date">{{ object.date_posted|date:"F d, Y" }}</div>
+            </div>
+        </div>
+        <div class="post-content">
+            <h2 class="post-title">{{ object.title }}</h2>
+            <p class="post-text">{{ object.content }}</p>
+            
+            <!-- Like Button Section -->
+            <div class="post-actions">
+    {% if user.is_authenticated %}
+        <button class="btn-like" data-post-id="{{ post.id }}">
+            {% if user in post.likes.all %}
+                ❤️ Unlike
+            {% else %}
+                🤍 Like
+            {% endif %}
+        </button>
+    {% else %}
+        <a href="{% url 'login' %}" class="btn-like">🤍 Like</a>
+    {% endif %}
+    <span class="like-count">{{ post.total_likes }}</span>
+    
+    <!-- Share Button -->
+    <button class="btn-share" data-post-id="{{ post.id }}" data-post-title="{{ post.title }}" data-post-url="{{ request.build_absolute_uri|slice:':-1' }}{% url 'post-detail' post.id %}">
+        🔗 Share
+    </button>
+    
+    <a href="{% url 'post-detail' post.id %}" class="btn btn-primary">Read More</a>
+</div>
+        </div>
+    </article>
+{% endblock %}

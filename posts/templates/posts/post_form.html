@@ -1,0 +1,9 @@
+{% extends "posts/base.html" %}
+{% block content %}
+    <h2>പുതിയ Post</h2>
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Post ചെയ്യുക</button>
+    </form>
+{% endblock content %}

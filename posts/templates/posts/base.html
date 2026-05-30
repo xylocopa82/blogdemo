@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if title %}
+        <title>BLOG PLUS - {{ title }}</title>
+    {% else %}
+        <title>BLOG PLUS</title>
+    {% endif %}
+    
+    <!-- CSS -->
+    <link rel="stylesheet" type="text/css" href="{% static 'posts/main.css' %}">
+</head>
+<body>
+    <nav class="navbar">
+    <div class="nav-container">
+        <a class="navbar-brand" href="{% url 'blog-home' %}">Django Blog</a>
+        
+        <!-- Hamburger Button -->
+        <button class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <!-- Nav Links -->
+        <div class="nav-links" id="nav-links">
+            <a href="{% url 'blog-home' %}">Home</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'post-create' %}">New Post</a>
+                <a href="{% url 'profile' %}">Profile</a>
+                <a href="{% url 'logout' %}">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'register' %}">Register</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+
+    <main role="main" class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <!-- Share Modal -->
+<div class="share-modal" id="shareModal">
+    <div class="share-modal-content">
+        <div class="share-modal-header">
+            <h3>Share Post</h3>
+            <button class="close-modal" id="closeModal">&times;</button>
+        </div>
+        <div class="share-options">
+            <a href="#" class="share-option" id="shareWhatsApp" target="_blank">
+                <span>📱</span>
+                WhatsApp
+            </a>
+            <a href="#" class="share-option" id="shareFacebook" target="_blank">
+                <span>📘</span>
+                Facebook
+            </a>
+            <a href="#" class="share-option" id="shareTwitter" target="_blank">
+                <span>🐦</span>
+                Twitter
+            </a>
+            <a href="#" class="share-option" id="shareTelegram" target="_blank">
+                <span>✈️</span>
+                Telegram
+            </a>
+            <button class="share-option copy-link" id="copyLink">
+                📋 Copy Link
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast">Link copied!</div>
+    <script>
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('nav-links');
+
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('active');
+        });
+
+        // Link click ചെയ്താൽ menu close ചെയ്യാൻ
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('active');
+            });
+        });
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.btn-like').forEach(button => {
+        button.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            const likeCount = this.nextElementSibling;
+            
+            fetch(`/post/${postId}/like/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.liked) {
+                        this.innerHTML = '❤️ Unlike';
+                        this.classList.add('liked');
+                    } else {
+                        this.innerHTML = '🤍 Like';
+                        this.classList.remove('liked');
+                    }
+                    likeCount.textContent = data.total_likes;
+                });
+        });
+    });
+});
+// Share Button Logic
+    const shareModal = document.getElementById('shareModal');
+    const closeModal = document.getElementById('closeModal');
+    const toast = document.getElementById('toast');
+    let currentShareUrl = '';
+    let currentShareTitle = '';
+
+    // Open Modal
+    document.querySelectorAll('.btn-share').forEach(btn => {
+        btn.addEventListener('click', function() {
+            currentShareUrl = this.dataset.postUrl;
+            currentShareTitle = this.dataset.postTitle;
+            
+            // Set share links
+            document.getElementById('shareWhatsApp').href = `https://wa.me/?text=${encodeURIComponent(currentShareTitle + ' ' + currentShareUrl)}`;
+            document.getElementById('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentShareUrl)}`;
+            document.getElementById('shareTwitter').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(currentShareTitle)}&url=${encodeURIComponent(currentShareUrl)}`;
+            document.getElementById('shareTelegram').href = `https://t.me/share/url?url=${encodeURIComponent(currentShareUrl)}&text=${encodeURIComponent(currentShareTitle)}`;
+            
+            shareModal.classList.add('active');
+        });
+    });
+
+    // Close Modal
+    closeModal.addEventListener('click', () => {
+        shareModal.classList.remove('active');
+    });
+
+    shareModal.addEventListener('click', (e) => {
+        if (e.target === shareModal) {
+            shareModal.classList.remove('active');
+        }
+    });
+
+    // Copy Link
+    document.getElementById('copyLink').addEventListener('click', function() {
+        navigator.clipboard.writeText(currentShareUrl).then(() => {
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+                shareModal.classList.remove('active');
+            }, 2000);
+        });
+    });
+
+    // Web Share API - Mobile-ൽ Native Share
+    if (navigator.share) {
+        document.querySelectorAll('.btn-share').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                try {
+                    await navigator.share({
+                        title: this.dataset.postTitle,
+                        url: this.dataset.postUrl
+                    });
+                } catch (err) {
+                    // User cancelled or error - show modal
+                    shareModal.classList.add('active');
+                }
+            });
+        });
+    }
+</script>
+</body>
+</body>
+</html>
