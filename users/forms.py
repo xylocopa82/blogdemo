@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
 from .models import Profile
 
 class UserRegisterForm(UserCreationForm):
@@ -28,6 +29,8 @@ class UserUpdateForm(forms.ModelForm):
             field.widget.attrs['class'] = 'form-control'
 
 class ProfileUpdateForm(forms.ModelForm):
+    max_image_size = 5 * 1024 * 1024
+
     class Meta:
         model = Profile
         fields = ['image', 'bio']
@@ -37,3 +40,9 @@ class ProfileUpdateForm(forms.ModelForm):
         self.fields['image'].widget.attrs['class'] = 'form-control'
         self.fields['bio'].widget.attrs['class'] = 'form-control'
         self.fields['bio'].widget.attrs['rows'] = 3
+
+    def clean_image(self):
+        image = self.cleaned_data.get('image')
+        if image and image.size > self.max_image_size:
+            raise ValidationError('Profile images must be 5 MB or smaller.')
+        return image

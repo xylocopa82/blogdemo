@@ -2,19 +2,12 @@ from django.http import JsonResponse
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST
 from .models import Post
 from .forms import PostCreateForm
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect
 from django.contrib.auth.models import User
-from django.core.paginator import Paginator
 from django.contrib.auth.decorators import login_required
-
-def home(request):
-       posts = Post.objects.all().order_by('-date_posted')
-       paginator = Paginator(posts, 5) 
-       page_number = request.GET.get('page')
-       page_obj = paginator.get_page(page_number)
-       return render(request, 'posts/home.html', {'posts': page_obj})
 
 class PostListView(ListView):
     model = Post
@@ -77,6 +70,7 @@ class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return self.request.user == post.author
     
 @login_required
+@require_POST
 def like_post(request, pk):
     post = get_object_or_404(Post, id=pk)
     
@@ -87,7 +81,7 @@ def like_post(request, pk):
         post.likes.add(request.user)     # Like
         liked = True
     
-    return JsonResponse({
-        'liked': liked, 
-        'total_likes': post.total_likes()
-    })
+    data = {'liked': liked, 'total_likes': post.total_likes()}
+    if request.headers.get('Accept') == 'application/json':
+        return JsonResponse(data)
+    return redirect('post-detail', pk=post.pk)

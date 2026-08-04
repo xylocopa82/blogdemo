@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 # Profile model to extend the default User model with additional fields like profile picture and bio
 class Profile(models.Model):
@@ -13,9 +13,16 @@ class Profile(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-        # Image resize 
-        img = Image.open(self.image.path)
-        if img.height > 300 or img.width > 300:
-            output_size = (300, 300)
-            img.thumbnail(output_size)
-            img.save(self.image.path)
+        # Not every storage backend exposes a local filesystem path.
+        if not self.image or not hasattr(self.image, 'path'):
+            return
+
+        try:
+            with Image.open(self.image.path) as img:
+                if img.height > 300 or img.width > 300:
+                    img.thumbnail((300, 300))
+                    img.save(self.image.path)
+        except (FileNotFoundError, UnidentifiedImageError, OSError):
+            # ImageField form validation rejects invalid user uploads. Do not
+            # turn a missing legacy image into a profile-update failure.
+            return

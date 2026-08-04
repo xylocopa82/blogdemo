@@ -6,7 +6,7 @@
         <article class="card mb-3">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-2">
-                    <img class="rounded-circle me-2" src="{{ post.author.profile.image.url }}" width="40" height="40">
+                    <img class="rounded-circle me-2" src="{{ post.author.profile.image.url }}" width="40" height="40" alt="{{ post.author.username }}'s profile picture">
                     <div>
                         <a class="fw-bold text-decoration-none" href="{% url 'user-posts' post.author.username %}">{{ post.author }}</a>
                         <small class="text-muted d-block">{{ post.date_posted|date:"F d, Y" }}</small>

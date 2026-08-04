@@ -1,0 +1,12 @@
+# Python and Django
+__pycache__/
+*.py[cod]
+*.sqlite3
+.env
+
+# Collected static files and user uploads
+staticfiles/
+media/profile_pics/
+
+# Local server diagnostics
+django-server-*.log
